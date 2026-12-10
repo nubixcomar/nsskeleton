@@ -40,7 +40,7 @@ usage: /check-inbox [--desde <id>] [--todo]
    - para acusar: `php bin/bus.php ack <id> "<nota>"`;
    - para responder: `php bin/bus.php post "<asunto>" - --to=<slug> --type=answer --answers=<id> < archivo.md`;
    - para preguntar: igual, con `--type=question`;
-   - el texto largo se guarda primero en `docs/nsbus/pedidos/` y se le muestra al usuario antes de publicar.
+   - el texto largo se guarda primero en `app-agentic/knowledge/nsbus/pedidos/` y se le muestra al usuario antes de publicar.
 5. **Al terminar de presentar**, mueve el cursor al `last_id` que imprimió el resumen:
    `php bin/bus-inbox.php --mark-to=<last_id>`. Así la próxima revisión muestra solo lo nuevo. Si la revisión se cortó
    antes de presentarle todo al usuario, no lo mueve.

@@ -5,6 +5,23 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
 
 ## [Sin publicar]
 
+### Corregido
+- **`NubixstoreConnector` daba por buena cualquier respuesta HTTP 2xx.** La API de nubixstore
+  informa errores con HTTP 200 (token rechazado = `code 903`, BUG-513 de nubixstore), así que
+  un error llegaba al proyecto como `ok: true` con el error adentro. Ahora éxito = `status === 0`
+  y HTTP 2xx (referencia de la API 2.6.0); `"EXITO"` se sigue aceptando por tiendas de API
+  vieja, y un cuerpo HTML (redirección, BUG-522) nunca es éxito. El `error` incluye el `code`.
+  **Observable para los derivados:** lo que antes venía `ok: true` con un error adentro ahora
+  viene `ok: false`.
+- **Renovación de token:** ante `code 903` el conector descarta el token, vuelve a loguear y
+  reintenta **una** vez. `expires_in` en segundos relativos ya no fuerza un login por llamada.
+- **`put()` y `delete()` del conector de nubixstore no se autenticaban**: ahora pasan por el
+  mismo login lazy que `get()`/`post()`.
+
+### Agregado
+- `AbstractStoreConnector::isSuccess()` (cada driver decide qué es éxito) y `withTransport()`
+  (transporte HTTP inyectable para tests sin red). 9 tests nuevos del conector de nubixstore.
+
 ## [1.20.3] — 2026-11-08
 **Resumen:** hardening del admin y de la frontera core/app a partir del informe del proyecto
 nsWMS (brief BR-001, plan PL-002). Cierra un problema crítico de permisos: cualquier usuario

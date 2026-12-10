@@ -17,7 +17,14 @@ namespace App\Services\Ecommerce;
  *   2. Endpoints api_*: GET/POST {base}/api/{ctrl}/{fn}  con header Authorization: Bearer {token}
  *
  * `{base}` es la URL de la tienda SIN `/api` (p. ej. https://www.cliente.com.ar).
- * Maneja login lazy + cacheo del token (renueva al expirar).
+ * Maneja login lazy + cacheo del token (renueva al expirar, y ante `code 903`
+ * vuelve a loguear y reintenta UNA vez).
+ *
+ * 🔴 Éxito = `status === 0` y HTTP 2xx (referencia de la API 2.6.0, §"Éxito";
+ * `interop-nubixstore.md` §2.3). La API responde HTTP 200 también en rechazos de
+ * autenticación (`code 903`, BUG-513) y en otros errores: decidir sólo por el
+ * HTTP hace pasar un error por respuesta válida. `"EXITO"` (manual 2.1) se acepta
+ * por compatibilidad con tiendas de API vieja.
  *
  * Credenciales esperadas (array $credentials):
  *   base_url  → URL de la tienda sin /api
@@ -63,8 +70,11 @@ final class NubixstoreConnector extends AbstractStoreConnector
         $body  = is_array($res['data']) ? $res['data'] : [];
         $token = $body['access_token'] ?? null;
         if (is_string($token) && $token !== '') {
+            // expires_in es un timestamp UNIX (ahora + 24 h). Si llegara como
+            // segundos relativos, se convierte. Hoy el servidor no lo aplica (BUG-515).
+            $exp = (int) ($body['expires_in'] ?? 0);
             $this->token          = $token;
-            $this->tokenExpiresAt = (int) ($body['expires_in'] ?? (time() + 1800));
+            $this->tokenExpiresAt = $exp > 1_000_000_000 ? $exp : time() + ($exp > 0 ? $exp : 1800);
             return ['ok' => true, 'status' => $res['status'], 'data' => $body, 'error' => null];
         }
 
@@ -92,34 +102,78 @@ final class NubixstoreConnector extends AbstractStoreConnector
     }
 
     /**
-     * Override de get()/post() para asegurar el token antes de cada llamada
-     * a un endpoint api_*.
+     * Override de get()/post()/put()/delete(): aseguran el token antes de cada
+     * llamada a un endpoint api_* y reintentan una vez si el token fue rechazado.
      */
     public function get(string $path, array $query = []): array
     {
-        if (!$this->ensureToken()) {
-            return $this->fail(401, 'No se pudo autenticar (login fallido).');
-        }
-        return parent::get($path, $query);
+        return $this->authed(fn (): array => parent::get($path, $query));
     }
 
     public function post(string $path, array $body = [], array $query = []): array
     {
-        if (!$this->ensureToken()) {
-            return $this->fail(401, 'No se pudo autenticar (login fallido).');
-        }
-        return parent::post($path, $body, $query);
+        return $this->authed(fn (): array => parent::post($path, $body, $query));
+    }
+
+    public function put(string $path, array $body = [], array $query = []): array
+    {
+        return $this->authed(fn (): array => parent::put($path, $body, $query));
+    }
+
+    public function delete(string $path, array $query = []): array
+    {
+        return $this->authed(fn (): array => parent::delete($path, $query));
     }
 
     /**
-     * La API de nubixstore es inconsistente: algunos endpoints usan status numérico
-     * y code 900 para éxito, otros "EXITO"/"ERROR". El indicador confiable es HTTP
-     * 2xx salvo que el body diga explícitamente status: "ERROR".
+     * @param callable():array{ok:bool,status:int,data:mixed,error:?string} $call
+     * @return array{ok:bool,status:int,data:mixed,error:?string}
+     */
+    private function authed(callable $call): array
+    {
+        if (!$this->ensureToken()) {
+            return $this->fail(401, 'No se pudo autenticar (login fallido).');
+        }
+        $res = $call();
+
+        // Token vacío/incorrecto/vencido: llega con HTTP 200 y code 903 (BUG-513).
+        // Se descarta el token cacheado, se vuelve a loguear y se reintenta una sola vez.
+        if (!$res['ok'] && is_array($res['data']) && (int) ($res['data']['code'] ?? 0) === 903) {
+            $this->token = null;
+            if (!$this->ensureToken()) {
+                return $this->fail(401, 'No se pudo autenticar (login fallido).');
+            }
+            $res = $call();
+        }
+        return $res;
+    }
+
+    /**
+     * Éxito = `status === 0` y HTTP 2xx. Si el cuerpo no trae `status`, un `code`
+     * distinto de 900 es error (p. ej. `{"code":903,"msg":"Token vacío"}`).
+     * Un cuerpo que no es JSON (HTML de una redirección, BUG-522) nunca es éxito.
+     */
+    protected function isSuccess(int $httpStatus, mixed $data): bool
+    {
+        if ($httpStatus < 200 || $httpStatus >= 300 || !is_array($data)) {
+            return false;
+        }
+        if (array_key_exists('status', $data)) {
+            $st = $data['status'];
+            return $st === 0 || $st === '0' || (is_string($st) && strtoupper($st) === 'EXITO');
+        }
+        return !isset($data['code']) || (int) $data['code'] === 900;
+    }
+
+    /**
+     * Mensaje de error con el `code` de nubixstore, que es lo que dice qué pasó.
      * @param array<string,mixed> $data
      */
     protected function errorFrom(int $status, array $data): string
     {
-        return (string) ($data['msg'] ?? "HTTP {$status}");
+        $msg  = (string) ($data['msg'] ?? "HTTP {$status}");
+        $code = $data['code'] ?? null;
+        return is_scalar($code) && (string) $code !== '' ? "{$msg} (code {$code})" : $msg;
     }
 
     // ── Operaciones genéricas → rutas nubixstore ─────────────────────────────

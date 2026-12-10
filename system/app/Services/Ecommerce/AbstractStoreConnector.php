@@ -21,6 +21,14 @@ abstract class AbstractStoreConnector implements StoreConnector
     protected string $baseUrl;
     protected int $timeout;
 
+    /**
+     * Transporte HTTP alternativo (tests / mocks). Si está seteado, reemplaza a cURL:
+     * recibe (método, url, headers, body JSON|null) y devuelve
+     * `['status' => int, 'body' => string]` o `['error' => string]` (falla de red).
+     * @var (\Closure(string,string,array<int,string>,?string):array{status?:int,body?:string,error?:string})|null
+     */
+    private ?\Closure $transport = null;
+
     /** @param array<string,mixed> $credentials */
     public function __construct(
         protected array $credentials = [],
@@ -76,6 +84,22 @@ abstract class AbstractStoreConnector implements StoreConnector
         return $this->apiBase() . '/' . ltrim($path, '/');
     }
 
+    /** Reemplaza el transporte HTTP (cURL) por uno propio. Pensado para tests. */
+    public function withTransport(callable $transport): static
+    {
+        $this->transport = \Closure::fromCallable($transport);
+        return $this;
+    }
+
+    /**
+     * ¿La respuesta es un éxito? Por defecto, HTTP 2xx. Los drivers cuya API
+     * informa errores dentro del cuerpo con HTTP 200 lo sobreescriben.
+     */
+    protected function isSuccess(int $httpStatus, mixed $data): bool
+    {
+        return $httpStatus >= 200 && $httpStatus < 300;
+    }
+
     /**
      * Request HTTP cruda. Nunca lanza: normaliza todo a la forma estándar.
      *
@@ -86,11 +110,26 @@ abstract class AbstractStoreConnector implements StoreConnector
      */
     protected function request(string $method, string $url, array $query = [], ?array $body = null, array $headers = []): array
     {
-        if (!function_exists('curl_init')) {
-            return $this->fail(0, 'cURL no disponible en este entorno.');
-        }
         if ($query !== []) {
             $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($query);
+        }
+
+        if ($this->transport !== null) {
+            $hdrs = array_merge(['Accept: application/json'], $headers);
+            $json = null;
+            if ($body !== null) {
+                $hdrs[] = 'Content-Type: application/json';
+                $json = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+            }
+            $res = ($this->transport)(strtoupper($method), $url, $hdrs, $json);
+            if (isset($res['error'])) {
+                return $this->fail(0, 'transporte: ' . $res['error']);
+            }
+            return $this->normalize((int) ($res['status'] ?? 0), (string) ($res['body'] ?? ''));
+        }
+
+        if (!function_exists('curl_init')) {
+            return $this->fail(0, 'cURL no disponible en este entorno.');
         }
 
         $allHeaders = array_merge(['Accept: application/json'], $headers);
@@ -136,14 +175,24 @@ abstract class AbstractStoreConnector implements StoreConnector
             return $this->fail(0, "cURL: {$errMsg}");
         }
 
-        $data = json_decode((string) $raw, true);
-        $httpOk = $status >= 200 && $status < 300;
+        return $this->normalize($status, (string) $raw);
+    }
+
+    /**
+     * Lleva status HTTP + cuerpo crudo a la forma estándar. El éxito lo decide
+     * isSuccess() (cada driver sabe cómo informa errores su API).
+     * @return array{ok:bool,status:int,data:mixed,error:?string}
+     */
+    protected function normalize(int $status, string $raw): array
+    {
+        $data = json_decode($raw, true);
+        $ok   = $this->isSuccess($status, $data);
 
         return [
-            'ok'     => $httpOk,
+            'ok'     => $ok,
             'status' => $status,
-            'data'   => $data ?? (string) $raw,
-            'error'  => $httpOk ? null : $this->errorFrom($status, is_array($data) ? $data : []),
+            'data'   => $data ?? $raw,
+            'error'  => $ok ? null : $this->errorFrom($status, is_array($data) ? $data : []),
         ];
     }
 
