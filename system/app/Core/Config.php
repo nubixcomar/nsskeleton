@@ -25,6 +25,9 @@ final class Config
     /** @var array<string,array<mixed>> */
     private static array $cache = [];
 
+    /** @var array<int,string> Configs cuyo override de la app se ignora (tests del core). */
+    private static array $ignoreOverrides = [];
+
     /** @return array<mixed> */
     public static function load(string $name): array
     {
@@ -40,7 +43,7 @@ final class Config
             $base = [];
         }
 
-        if (is_file($overFile)) {
+        if (is_file($overFile) && !in_array($name, self::$ignoreOverrides, true)) {
             $over = require $overFile;
             if (is_array($over)) {
                 $base = self::merge($base, $over);
@@ -57,6 +60,18 @@ final class Config
             return $cfg;
         }
         return array_key_exists($key, $cfg) ? $cfg[$key] : $default;
+    }
+
+    /**
+     * Ignora `config/overrides/{name}.php` para estas configs (tests del core que verifican
+     * los defaults y no deben depender de lo que el proyecto derivado overrideó). Pasá []
+     * para restaurar. Limpia la caché. No lo afecta flush().
+     * @param array<int,string> $names
+     */
+    public static function ignoreOverrides(array $names): void
+    {
+        self::$ignoreOverrides = array_values(array_map('strval', $names));
+        self::$cache = [];
     }
 
     /** Limpia la caché (tests). */

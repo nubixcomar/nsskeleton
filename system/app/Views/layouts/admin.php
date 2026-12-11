@@ -24,7 +24,7 @@ if (!empty($error ?? null)) {
     $flash[] = ['type' => 'error', 'msg' => (string) $error];
 }
 
-// --- Menú agrupado (config/menu.php) ---
+// --- Menú agrupado (config/menu.php + overrides/menu.php) ---
 $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 // Breadcrumb (auto desde la ruta + menú). Sobreescribible con $breadcrumb (array completo)
 // o con $breadcrumbExtra (string: nombre del registro, ej. "Editar > Juan Pérez").
@@ -38,7 +38,8 @@ $isActive = static function (string $path) use ($reqPath, $linkPath): bool {
     return $path === '/admin' ? ($reqPath === $lp) : str_starts_with($reqPath, $lp);
 };
 
-$menuCfg = is_file(BASE_PATH . '/config/menu.php') ? (require BASE_PATH . '/config/menu.php') : ['top' => [], 'groups' => []];
+// config/menu.php + config/overrides/menu.php (override del proyecto: ver Core\Menu).
+$menuCfg = \Core\Menu::config();
 
 $menuTop = array_values(array_filter($menuCfg['top'] ?? [], static fn (array $n): bool => $can($n[2])));
 

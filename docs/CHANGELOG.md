@@ -17,8 +17,25 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
   reintenta **una** vez. `expires_in` en segundos relativos ya no fuerza un login por llamada.
 - **`put()` y `delete()` del conector de nubixstore no se autenticaban**: ahora pasan por el
   mismo login lazy que `get()`/`post()`.
+- **Tres tests del core fallaban en un derivado sano** (reporte de nsCheckout por nsBus,
+  2026-12-10): `SecurityCspTest` dependía de `config/overrides/security.php` (un derivado con el
+  preset `mercadopago` lo rompía) y dos de `CronHistoryTest` contaban todo `cron_runs` en vez de
+  la tarea sembrada. Verificado reproduciendo el escenario: las versiones viejas fallan igual
+  que en el reporte, las nuevas pasan.
 
 ### Agregado
+- **Override del menú del backend** (`config/overrides/menu.php`), pedido de nsCheckout: antes
+  había que editar `config/menu.php` (core). Lo carga `Core\Menu` con operaciones explícitas
+  (`groups_prepend/append`, `top_prepend/append`, `items_append`, `hide`, o reemplazo total);
+  lo usan el layout admin y `Breadcrumb`. 7 tests.
+- `Core\Config::ignoreOverrides()` para que los tests del core verifiquen defaults sin depender
+  de los overrides del derivado.
+- `docs/CORE-UPDATE.md` §3.1 **Avisos por versión**: el cambio de `.gitignore` de la 1.16
+  (`/storage` → `/system/storage`, un derivado puede commitear sus backups sin querer), el
+  `DomainStatus` de la 1.18 y lo de esta versión.
+- Regla de nombres para lo nuevo del core (`agentic/rules/core-rules.md`): infraestructura en
+  `Core\`, sin nombres genéricos en `App\`, y no reutilizar con otra firma el nombre de una
+  clase extraída de un derivado.
 - `AbstractStoreConnector::isSuccess()` (cada driver decide qué es éxito) y `withTransport()`
   (transporte HTTP inyectable para tests sin red). 9 tests nuevos del conector de nubixstore.
 

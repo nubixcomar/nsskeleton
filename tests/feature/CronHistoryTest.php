@@ -35,14 +35,16 @@ itDb('history filtra por estado y busca en el mensaje', function () use ($task, 
     $run($id, 'failed', 'master', 'explotó feo');
     $run($id, 'success', 'manual', 'otra ok');
 
-    $all = CronTask::history([], 1, 50);
+    // Siempre filtrado por la tarea sembrada: la base puede tener corridas reales (un derivado
+    // con historial propio daba 4 en vez de 3; reporte de nsCheckout, 2026-12-10).
+    $all = CronTask::history(['task_id' => $id], 1, 50);
     assertEquals(3, $all['total']);
 
-    $onlyFail = CronTask::history(['status' => 'failed'], 1, 50);
+    $onlyFail = CronTask::history(['task_id' => $id, 'status' => 'failed'], 1, 50);
     assertEquals(1, $onlyFail['total']);
     assertEquals('failed', $onlyFail['rows'][0]['status']);
 
-    $search = CronTask::history(['q' => 'explotó'], 1, 50);
+    $search = CronTask::history(['task_id' => $id, 'q' => 'explotó'], 1, 50);
     assertEquals(1, $search['total']);
 });
 
@@ -52,9 +54,13 @@ itDb('Limpiar OK borra solo los exitosos (queda el log de errores)', function ()
     $run($id, 'success', 'cron', 'b');
     $run($id, 'failed', 'cron', 'c');
 
+    // clearOkRuns() borra los exitosos de TODA la tabla: se compara contra los que había
+    // (los 2 sembrados + los reales que tenga la base). itDb revierte todo al terminar.
+    $okBefore = CronTask::history(['status' => 'success'], 1, 1)['total'];
     $removed = CronTask::clearOkRuns();
-    assertEquals(2, $removed);
-    $rest = CronTask::history([], 1, 50);
+    assertEquals($okBefore, $removed);
+    assertEquals(0, CronTask::history(['status' => 'success'], 1, 1)['total'], 'no quedan exitosos');
+    $rest = CronTask::history(['task_id' => $id], 1, 50);
     assertEquals(1, $rest['total']);
     assertEquals('failed', $rest['rows'][0]['status'], 'solo queda el error');
 });

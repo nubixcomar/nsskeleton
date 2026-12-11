@@ -130,8 +130,7 @@ final class Breadcrumb
             }
         };
 
-        $menuFile = BASE_PATH . '/config/menu.php';
-        $menu = is_file($menuFile) ? (require $menuFile) : ['top' => [], 'groups' => []];
+        $menu = \Core\Menu::config(); // core + override del proyecto
         foreach ($menu['top'] ?? [] as $it) {
             $consider(null, (string) ($it[0] ?? ''), (string) ($it[1] ?? ''));
         }

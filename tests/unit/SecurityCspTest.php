@@ -16,8 +16,14 @@ use Core\Security;
 
 group('Seguridad · CSP configurable');
 
-/** Helper: limpia claves CSP_* del entorno y la caché de config. */
+/**
+ * Helper: limpia claves CSP_* del entorno y la caché de config, e ignora el override de
+ * la app (`config/overrides/security.php`): estos tests verifican los defaults del core y
+ * no pueden depender de que un derivado active un preset ahí (reporte de nsCheckout,
+ * 2026-12-10). Se restaura al final del archivo.
+ */
 $resetCsp = static function (): void {
+    Config::ignoreOverrides(['security']);
     foreach ([
         'CSP_SCRIPT_SRC_EXTRA', 'CSP_STYLE_SRC_EXTRA', 'CSP_CONNECT_SRC_EXTRA',
         'CSP_FRAME_SRC_EXTRA', 'CSP_IMG_SRC_EXTRA', 'CSP_FONT_SRC_EXTRA',
@@ -110,3 +116,6 @@ it('merge: si el controller ya seteó CSP, App no la pisaría (hasHeader=true)',
     $yaSeteada = $r->hasHeader('Content-Security-Policy');
     assertTrue($yaSeteada, 'la CSP del controller debe sobrevivir el merge');
 });
+
+// Restaura los overrides de la app para el resto de la suite.
+Config::ignoreOverrides([]);

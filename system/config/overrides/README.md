@@ -29,6 +29,29 @@ return [
 - Mapas (arrays asociativos) → se combinan **recursivamente**.
 - Listas y escalares → el valor del override **reemplaza** al del core.
 
+## El menú del backend (`menu.php`): merge propio
+
+El menú no usa el merge genérico (reemplazaría la lista de grupos entera y te perderías los
+ítems nuevos del core). Lo carga `Core\Menu` con operaciones explícitas:
+
+```php
+// config/overrides/menu.php
+<?php
+return [
+    'groups_prepend' => [   // un grupo del proyecto, arriba de todo
+        ['title' => 'Checkouts', 'icon' => 'grid', 'items' => [
+            ['/admin/checkouts', 'Checkouts', 'checkouts.view', 'grid'],
+        ]],
+    ],
+    'items_append' => ['Sistema' => [['/admin/pagos', 'Pagos', 'pagos.view', 'list']]],
+    'hide'         => ['/admin/webhooks'],
+];
+```
+
+Claves: `top`, `groups` (reemplazo total), `top_prepend`, `top_append`, `groups_prepend`,
+`groups_append`, `items_append` (por título de grupo) y `hide` (por path). Detalle en
+`system/app/Core/Menu.php`.
+
 ## Qué configs son overrideables
 Cualquiera que el core lea con `Core\Config::load('nombre')`. Hoy ya pasan por Config:
 `app`, `features`. Para hacer overrideable otra, basta con que el core la lea vía Config

@@ -47,6 +47,18 @@
 - No edites archivos de `agentic/` ni del core de `system/`: overridealos desde
   `app-agentic/` (reglas/agentes/skills/plantillas) o desde los puntos de extensión del stack.
 
+## Nombres de lo nuevo en el core (no chocar con los derivados)
+- Lo que es infraestructura del framework va en el namespace **`Core\`**: es del core y un
+  proyecto derivado no crea clases ahí, así que no puede chocar.
+- Una clase nueva en `App\` (servicios, modelos, controladores) comparte namespace con el código
+  de los derivados: **evitá nombres genéricos** (`DomainStatus`, `Menu`, `Sync`…) y preferí uno
+  que diga qué hace en el core (`CoreUpdate`, `RemoteDocs`).
+- Si lo que entra al core se **extrae de un derivado**, no reutilices el nombre de la clase de
+  origen con otra firma: o mantenés la firma, o usás otro nombre. Un nombre repetido con otra
+  API es un `conflict_add` en el próximo update de ese derivado (caso `DomainStatus`, 1.18).
+- Todo nombre nuevo en `App\` que pueda chocar se anuncia en los avisos por versión de
+  `docs/CORE-UPDATE.md` §3.1.
+
 ## Herramientas de los agentes
 - Preferir herramientas de archivo (Read/Write/Edit) sobre scripts ad-hoc.
 - Si se necesita PHP por CLI en XAMPP: `C:/xampp/php/php.exe`.

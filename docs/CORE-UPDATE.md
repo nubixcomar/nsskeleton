@@ -34,6 +34,7 @@ de extensión:
 | Querés cambiar… | Hacé esto (proyecto) | Mecanismo |
 |---|---|---|
 | Una config (`config/x.php`) | `config/overrides/x.php` con las claves a pisar | `Core\Config::load('x')` (merge, app gana) |
+| El menú del backend | `config/overrides/menu.php` (`groups_prepend`, `items_append`, `hide`…) | `Core\Menu` (merge propio, no pierde ítems nuevos del core) |
 | Agregar rutas | `config/routes.app.php` (o un archivo en `config/routes/`) | se cargan después del core |
 | Vista/layout/parcial | `app/Views/overrides/{mismo-path}.php` | `Core\View` resuelve override → core |
 | Migraciones del proyecto | `database/migrations/app/*.sql` | `Migrator::migrate()` corre core→app |
@@ -83,6 +84,19 @@ php system/console/core-update.php --rollback=system/storage/backups/core-update
 
 El `--source` puede ser una **carpeta** o un **`.zip`** con `core-lock.json` en la raíz (el
 paquete que produce `/release`). El DRY-RUN es el modo por defecto: `--apply` es explícito.
+
+---
+
+## 3.1 Avisos por versión: leer antes de saltar
+
+Lo que un salto de versión puede hacerle a un proyecto sin que el actualizador lo marque. Si
+saltás varias versiones juntas, leé todas las del medio.
+
+| Desde | Qué mirar |
+|---|---|
+| **1.16** | 🔴 El `.gitignore` pasó de `/storage/...` a `/system/storage/...`. Si tu proyecto guardaba runtime en el `storage/` **de la raíz** (backups con dumps de la base, sesiones, uploads), ahora aparece como no versionado y **se puede commitear sin querer**. Antes de commitear después del update: `git status` y, si hace falta, un `storage/.gitignore` propio con `*` y `!.gitignore`. |
+| **1.18** | Llegó `App\Services\DomainStatus`. Si tu proyecto ya tenía una clase con ese nombre, el plan la marca `conflict_add`: renombrá la tuya (es lo que hizo nsCheckout). |
+| **siguiente a 1.20.3** | `NubixstoreConnector` decide el éxito por `status === 0` y HTTP 2xx. Lo que antes venía `ok: true` con un error de nubixstore adentro (p. ej. `code 903`) ahora viene `ok: false`. Revisá el código que leía `data` sin mirar `ok`. El menú pasa a cargarse con `Core\Menu`: si editaste `config/menu.php` a mano, pasá esos cambios a `config/overrides/menu.php`. |
 
 ---
 
