@@ -27,6 +27,12 @@ Sirve en los dos tipos de árbol, con alcance distinto:
    [`../templates/release-notes.template.md`](../templates/release-notes.template.md)
    y las agrega al changelog (master: `docs/CHANGELOG.md`; project: `CHANGELOG.md` en la raíz,
    porque `docs/CHANGELOG.md` es del core y lo pisa el actualizador).
+   **Si el proyecto está conectado a nsBus** (tiene `bin/bus.php`): revisá el roadmap y los
+   compromisos pendientes de la versión (en el master, `planning/roadmap/` lo dice). Si la versión
+   cambia algo que otro sistema **puede observar** (umbral del instructivo de nsBus, §5.2), mandá un
+   **`notice` con `deploy_eta`** a quienes lo consumen **antes** de publicar o desplegar, y no
+   publiques antes de esa fecha. El texto se le muestra al humano y sale **con su OK**: el bus no
+   borra nada. Después de publicar, respondé en los hilos que esperaban la versión.
 5. **Solo master** (stack php-mvc) regenera los paquetes descargables:
    - **Lock del core** (frontera de actualización): `php system/console/core-manifest.php`
      (debe quedar sin drift: `--check` en verde).

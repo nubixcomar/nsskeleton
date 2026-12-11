@@ -4,7 +4,7 @@
 > Estados: `💡 Idea` · `📋 Planificado` · `🟡 En curso` · `✅ Entregado` · `⏸️ Pausado` · `⛔ Bloqueado` · `❌ Descartado`
 > Prioridad: `P1` (crítica) · `P2` (alta) · `P3` (media) · `P4` (baja)
 >
-> Próximo código libre: **RM-023**
+> Próximo código libre: **RM-024**
 
 | Código | Nombre | Estado | Prior. | Inicio tent. | Entrega tent. | Briefs | Planes |
 |--------|--------|--------|--------|--------------|---------------|--------|--------|
@@ -30,3 +30,4 @@
 | [RM-020](RM-020-backlog-del-core-mejoras-del-actualizador.md) | Backlog del core — mejoras del actualizador | ✅ Entregado | P2 | — | 2026-11-07 | — | — |
 | [RM-021](RM-021-manuales-remotos.md) | Manuales remotos (copias vivas de docs de terceros) | ✅ Entregado | P2 | — | 2026-11-07 | — | — |
 | [RM-022](RM-022-metodologia-roadmap-brief-plan.md) | Metodología Roadmap → Brief → Plan nativa | 🟡 En curso | P1 | 2026-11-07 | 2026-11-14 | — | PL-001 |
+| [RM-023](RM-023-v1-21-conector-menu-y-reporte-nscheckout.md) | v1.21 — conector nubixstore, override del menú y reporte de nsCheckout | 🟡 En curso | P2 | 2026-12-10 | — | — | — |
