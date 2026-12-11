@@ -15,8 +15,15 @@ final class CronRunner
 {
     private const OUTPUT_LIMIT = 5000;
 
+    /** Minutos de atraso de `next_run_at` a partir de los cuales el panel marca la tarea como atrasada. */
+    public const OVERDUE_GRACE_MINUTES = 15;
+
     /**
-     * Corre todas las tareas activas que estén "due" en $now.
+     * Corre todas las tareas activas que corresponda correr en $now (ver shouldRun()).
+     *
+     * Funciona con cualquier frecuencia del master: por minuto desde el SO o cada N minutos
+     * por URL (EasyCron, cron del hosting). Una pasada perdida se recupera en el tick
+     * siguiente, una sola vez.
      *
      * @return array<int,array<string,mixed>> Resumen de lo ejecutado.
      */
@@ -53,16 +60,16 @@ final class CronRunner
             $tasks = Database::select('SELECT * FROM cron_tasks WHERE active = 1 ORDER BY priority DESC, id ASC');
 
             foreach ($tasks as $task) {
-                if (!CronExpression::isDue((string) $task['schedule'], $now)) {
-                    continue;
-                }
-
-                // Evita doble ejecución dentro del mismo minuto.
-                if (!empty($task['last_run_at'])) {
-                    $last = new DateTimeImmutable((string) $task['last_run_at']);
-                    if ($last->format('Y-m-d H:i') === $now->format('Y-m-d H:i')) {
-                        continue;
+                if (!self::shouldRun($task, $now)) {
+                    // Tarea sin next_run_at (sembrada por SQL, de antes de 1.21): se agenda
+                    // para que los ticks siguientes la recuperen aunque no caigan en su minuto.
+                    if (empty($task['next_run_at'])) {
+                        $next = CronExpression::nextRunAfter((string) $task['schedule'], $now);
+                        if ($next !== null) {
+                            CronTask::update((int) $task['id'], ['next_run_at' => $next->format('Y-m-d H:i:s')]);
+                        }
                     }
+                    continue;
                 }
 
                 $ran[] = self::runTask($task, $now, $trigger);
@@ -75,6 +82,52 @@ final class CronRunner
                 fclose($lock);
             }
         }
+    }
+
+    /**
+     * ¿Corre esta tarea en el tick $now?
+     *
+     * Sí si la expresión coincide con el minuto de $now, o si `next_run_at` ya pasó (el
+     * master no llegó en ese minuto: cron por URL cada N minutos, o el servidor estuvo
+     * caído). Después de correr, runTask() recalcula `next_run_at` desde $now, así que
+     * varias pasadas perdidas se recuperan con UNA corrida. Nunca dos veces en el mismo minuto.
+     *
+     * @param array<string,mixed> $task
+     */
+    public static function shouldRun(array $task, DateTimeImmutable $now): bool
+    {
+        if (!empty($task['last_run_at'])) {
+            $last = new DateTimeImmutable((string) $task['last_run_at']);
+            if ($last->format('Y-m-d H:i') === $now->format('Y-m-d H:i')) {
+                return false;
+            }
+        }
+
+        if (CronExpression::isDue((string) $task['schedule'], $now)) {
+            return true;
+        }
+
+        if (!empty($task['next_run_at'])) {
+            return new DateTimeImmutable((string) $task['next_run_at']) <= $now;
+        }
+
+        return false;
+    }
+
+    /**
+     * ¿La tarea está atrasada? Activa y con `next_run_at` vencido hace más de $graceMinutes.
+     * Con el master andando eso no pasa (shouldRun la recupera en el tick siguiente): si se
+     * ve, el master no está llegando o llega con menos frecuencia que la gracia.
+     *
+     * @param array<string,mixed> $task
+     */
+    public static function isOverdue(array $task, DateTimeImmutable $now, int $graceMinutes = self::OVERDUE_GRACE_MINUTES): bool
+    {
+        if ((int) ($task['active'] ?? 0) !== 1 || empty($task['next_run_at'])) {
+            return false;
+        }
+        $next = new DateTimeImmutable((string) $task['next_run_at']);
+        return $next < $now->modify('-' . $graceMinutes . ' minutes');
     }
 
     /**

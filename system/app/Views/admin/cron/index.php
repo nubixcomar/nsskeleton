@@ -28,6 +28,7 @@ use Core\Session;
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
+            <?php $cronNow = new \DateTimeImmutable('now'); ?>
             <?php foreach ($tasks as $t): ?>
                 <tr>
                     <td class="px-4 py-3 font-medium text-slate-800">
@@ -55,7 +56,13 @@ use Core\Session;
                             </span>
                         <?php endif; ?>
                     </td>
-                    <td class="px-4 py-3 text-slate-600"><?= View::e($t['next_run_at'] ?? '—') ?></td>
+                    <td class="px-4 py-3 text-slate-600">
+                        <?= View::e($t['next_run_at'] ?? '—') ?>
+                        <?php if (\App\Services\CronRunner::isOverdue($t, $cronNow)): ?>
+                            <span class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"
+                                  title="Debió correr hace más de <?= \App\Services\CronRunner::OVERDUE_GRACE_MINUTES ?> minutos: el cron master no está llegando (o llega con menos frecuencia). Revisá Cron master.">Atrasada</span>
+                        <?php endif; ?>
+                    </td>
                     <td class="px-4 py-3">
                         <div class="flex items-center justify-end gap-1">
                             <form method="post" action="<?= View::e(Url::to('/admin/cron/' . $t['id'] . '/run')) ?>">

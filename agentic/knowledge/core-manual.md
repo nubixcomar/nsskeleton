@@ -449,12 +449,13 @@ Hay **dos mecanismos distintos** que conviene no confundir:
 
 ### `CronRunner` — `system/app/Services/CronRunner.php`
 **Qué hace:** Ejecuta las tareas de `cron_tasks` vencidas, con lock anti-solapamiento y throttle, y registra en `cron_runs`.
-**API pública (static):** `runDue(DateTimeImmutable $now): array` (resúmenes) · `runTask(array $task, ?DateTimeImmutable $now=null): array` ("ejecutar ahora").
+**API pública (static):** `runDue(DateTimeImmutable $now): array` (resúmenes) · `runTask(array $task, ?DateTimeImmutable $now=null): array` ("ejecutar ahora") · `shouldRun(array $task, DateTimeImmutable $now): bool` · `isOverdue(array $task, DateTimeImmutable $now): bool`.
 **Uso típico:**
 ```php
 \App\Services\CronRunner::runDue(new DateTimeImmutable('now')); // lo llama system/cron/run.php
 $res = \App\Services\CronRunner::runTask(\App\Models\CronTask::find($id)); // puntual desde el panel
 ```
+**Cuándo corre una tarea (desde 1.21):** si la expresión coincide con el minuto del tick **o** si su `next_run_at` ya pasó. Así funciona con cualquier frecuencia del master: cada minuto desde el SO o **cada N minutos por URL** (`/cron/run` desde EasyCron o el cron del hosting). Una pasada perdida se recupera en el tick siguiente, **una sola vez** (después de correr, `next_run_at` se recalcula desde el tick), y nunca corre dos veces en el mismo minuto. Hasta la 1.20.3 solo contaba el minuto exacto: con un master cada 10 minutos, una tarea `0 1 * * *` no corría nunca. No hace falta escribir ventanas (`0-9 1 * * *`) para "atrapar" el tick: con este criterio hacen correr la tarea de más. Una tarea sin `next_run_at` (sembrada por SQL) se agenda en el primer tick. El panel la marca **Atrasada** si `next_run_at` venció hace más de 15 minutos (`OVERDUE_GRACE_MINUTES`): el master no está llegando. Al reactivar una tarea pausada se agenda desde ahora, sin recuperar lo perdido.
 **Notas:** Lockfile `storage/cache/cron.lock` (si está tomado, `runDue` → `[]`). Settings `cron.min_interval`/`cron.last_tick`. Salida truncada a 5000 chars. Comandos shell con `exec($command.' 2>&1')` → riesgo de inyección si `command` viene de input no confiable.
 
 ### `ScheduleBuilder` — `system/app/Services/ScheduleBuilder.php`
@@ -520,6 +521,7 @@ php system/cron/run.php                          # tick del cron (1×/min desde 
 ```
 - `queue.php`: solo subcomando `work` (`--max=N`, default 25). Aborta si no es CLI.
 - `run.php`: despachador de cron. Agendalo en crontab/Programador de tareas **cada minuto**; el throttle/lock real vive en `CronRunner::runDue()`.
+- **Cron master por URL** (`/cron/run`, pantalla `/admin/cron/master`): para hostings sin cron del SO. Puede llegar cada N minutos; las tareas corren en el primer tick a partir de su hora (ver `CronRunner`). La precisión es la del intervalo del master: con un master cada 10 minutos, una tarea de las 01:00 corre entre las 01:00 y las 01:10.
 ```bash
 # crontab Linux:
 * * * * * php /ruta/skeleton/system/cron/run.php >> /ruta/skeleton/system/storage/logs/cron.log 2>&1

@@ -17,6 +17,15 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
   reintenta **una** vez. `expires_in` en segundos relativos ya no fuerza un login por llamada.
 - **`put()` y `delete()` del conector de nubixstore no se autenticaban**: ahora pasan por el
   mismo login lazy que `get()`/`post()`.
+- **El cron no corría las tareas cuyo minuto no coincidía con un tick del master** (reporte de
+  nsCheckout por nsBus, 2026-12-11). Con el cron master por URL cada N minutos (EasyCron, cron del
+  hosting; la pantalla del master sugiere `*/5`), `runDue()` solo miraba la coincidencia exacta de
+  minuto: en nsCheckout `0 1 * * *` y `*/59` corrían 0 veces por día. Ahora una tarea corre si
+  coincide con el minuto **o** si su `next_run_at` ya pasó; una pasada perdida se recupera una
+  sola vez y nunca corre dos veces en el mismo minuto. Con master por minuto no cambia nada, salvo
+  que después de una caída la tarea corre una vez al volver. Al reactivar una tarea pausada se
+  agenda desde ahora. **Observable:** si escribiste ventanas para atrapar el tick
+  (`0-9 1 * * *`), volvelas a la expresión normal: con el criterio nuevo corren de más.
 - **Tres tests del core fallaban en un derivado sano** (reporte de nsCheckout por nsBus,
   2026-12-10): `SecurityCspTest` dependía de `config/overrides/security.php` (un derivado con el
   preset `mercadopago` lo rompía) y dos de `CronHistoryTest` contaban todo `cron_runs` en vez de
@@ -36,6 +45,13 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
 - Regla de nombres para lo nuevo del core (`agentic/rules/core-rules.md`): infraestructura en
   `Core\`, sin nombres genéricos en `App\`, y no reutilizar con otra firma el nombre de una
   clase extraída de un derivado.
+- `CronRunner::shouldRun()` / `isOverdue()` y marca **Atrasada** en `/admin/cron` cuando
+  `next_run_at` venció hace más de 15 minutos (el master no está llegando). 9 tests que simulan un
+  día de ticks cada 10 y cada 1 minuto, más 1 de integración de `runDue`.
+- **Error `code 911` con la IP** (API 2.7.0 de nubixstore, aviso por nsBus del 2026-12-11):
+  cuando la tienda rechaza la IP, el `error` del conector dice qué IP vio, p. ej.
+  `"IP no habilitada (code 911, IP 203.0.113.7)"`, que es la que hay que pedirle a la tienda que
+  habilite. Sin reintento. 1 test.
 - `AbstractStoreConnector::isSuccess()` (cada driver decide qué es éxito) y `withTransport()`
   (transporte HTTP inyectable para tests sin red). 9 tests nuevos del conector de nubixstore.
 

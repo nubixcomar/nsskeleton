@@ -122,6 +122,14 @@ it('nubixstore: HTTP 200 con status de error NO es éxito y el error lleva el co
     assertContains('code 704', (string) $r['error']);
 });
 
+it('nubixstore: el 911 (IP no habilitada, API 2.7.0) informa la IP y no reintenta', function () use ($fakeNs, $login) {
+    $script = [$login(), ['status' => 403, 'body' => '{"code":911,"status":2,"msg":"IP no habilitada","IP":"203.0.113.7"}']];
+    $log = [];
+    $r = $fakeNs($script, $log)->getOrders();
+    assertFalse($r['ok']);
+    assertContains('code 911, IP 203.0.113.7', (string) $r['error']);
+    assertEquals(2, count($log), 'un 911 no relogea ni reintenta');
+});
 it('nubixstore: HTTP 400 con status 0 NO es éxito', function () use ($fakeNs, $login) {
     $script = [$login(), ['status' => 400, 'body' => '{"code":900,"status":0,"msg":""}']];
     $log = [];

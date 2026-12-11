@@ -167,13 +167,22 @@ final class NubixstoreConnector extends AbstractStoreConnector
 
     /**
      * Mensaje de error con el `code` de nubixstore, que es lo que dice qué pasó.
+     * Con `code 911` (API 2.7.0: IP no habilitada, HTTP 403) suma la IP que vio la
+     * tienda, que viene en el campo `IP`: es la que hay que pedirle que habilite.
      * @param array<string,mixed> $data
      */
     protected function errorFrom(int $status, array $data): string
     {
         $msg  = (string) ($data['msg'] ?? "HTTP {$status}");
         $code = $data['code'] ?? null;
-        return is_scalar($code) && (string) $code !== '' ? "{$msg} (code {$code})" : $msg;
+        if (!is_scalar($code) || (string) $code === '') {
+            return $msg;
+        }
+        $ip = $data['IP'] ?? $data['ip'] ?? null;
+        if ((int) $code === 911 && is_scalar($ip) && (string) $ip !== '') {
+            return "{$msg} (code {$code}, IP {$ip})";
+        }
+        return "{$msg} (code {$code})";
     }
 
     // ── Operaciones genéricas → rutas nubixstore ─────────────────────────────

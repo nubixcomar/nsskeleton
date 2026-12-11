@@ -193,7 +193,15 @@ final class CronController extends AdminController
 
         $task = CronTask::find((int) $id);
         if ($task !== null) {
-            CronTask::update((int) $id, ['active' => (int) $task['active'] === 1 ? 0 : 1]);
+            $activating = (int) $task['active'] !== 1;
+            $data = ['active' => $activating ? 1 : 0];
+            if ($activating) {
+                // Al reactivar se agenda desde ahora: una tarea pausada hace días no corre
+                // de golpe por "recuperar" su next_run_at viejo.
+                $next = \App\Services\CronExpression::nextRunAfter((string) $task['schedule'], new \DateTimeImmutable('now'));
+                $data['next_run_at'] = $next?->format('Y-m-d H:i:s');
+            }
+            CronTask::update((int) $id, $data);
         }
         return $this->redirect(Url::to('/admin/cron'));
     }
