@@ -122,7 +122,7 @@ Ver detalle en [`agentic/methodology/logging.md`](agentic/methodology/logging.md
 
 ## Estado del proyecto
 
-✅ **Versión 1.20.3** — 468 tests verdes, verificados contra MySQL.
+✅ **Versión 1.21.0** — 495 tests verdes, verificados contra MySQL.
 
 Sobre el MVP (núcleo MVC, login/perfiles, cron, emails, backups, gráficos, file manager, IA)
 se fue sumando:
@@ -152,6 +152,9 @@ se fue sumando:
   **v1.20.3**: hardening — todo controlador del admin exige un permiso declarado, dashboard con
   widgets por permiso, usuarios desactivados afuera, `--check` sin drift por extensiones en
   proyectos derivados y `rollback` global entre core y app.
+- **v1.21** — correcciones que llegaron por **nsBus**: el conector de nubixstore decide el éxito
+  por `status === 0` y renueva el token, el cron recupera tareas atrasadas (cron master por URL cada
+  N minutos), override del menú del backend y tests del core robustos en proyectos derivados.
 
 Detalle completo en [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 

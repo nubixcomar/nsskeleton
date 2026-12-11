@@ -5,6 +5,22 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
 
 ## [Sin publicar]
 
+## [1.21.0] — 2026-12-11
+**Resumen:** correcciones que llegaron por nsBus. El conector de nubixstore decide el éxito por
+`status === 0` y renueva el token ante un `903`; el cron corre también las tareas atrasadas, así
+funciona con un cron master por URL cada N minutos; override del menú del backend; tests del core
+que no se rompen en un derivado. Suite: 495 tests verdes.
+
+### Notas de actualización
+- Sin migraciones.
+- **Conector de nubixstore:** lo que antes venía `ok: true` con un error adentro ahora viene
+  `ok: false`. Revisá el código que lee `data` sin mirar `ok`.
+- **Cron:** si escribiste ventanas para que un master cada N minutos "atrape" una tarea
+  (`0-9 1 * * *`, `0-9,30-39 * * * *`), volvelas a la expresión normal (`0 1 * * *`, `*/30 * * * *`):
+  con el criterio nuevo corren de más.
+- **Menú:** si editaste `config/menu.php` a mano, pasá esos cambios a `config/overrides/menu.php`.
+- Detalle en `docs/CORE-UPDATE.md` §3.1.
+
 ### Corregido
 - **`NubixstoreConnector` daba por buena cualquier respuesta HTTP 2xx.** La API de nubixstore
   informa errores con HTTP 200 (token rechazado = `code 903`, BUG-513 de nubixstore), así que
@@ -52,6 +68,12 @@ Lo mantiene el comando `/release` (ver `agentic/commands/release.md`).
   cuando la tienda rechaza la IP, el `error` del conector dice qué IP vio, p. ej.
   `"IP no habilitada (code 911, IP 203.0.113.7)"`, que es la que hay que pedirle a la tienda que
   habilite. Sin reintento. 1 test.
+- El paquete completo y `/nuevo-proyecto` dejan afuera la conexión del propio skeleton a nsBus
+  (`bin/`, `app-agentic/skills/check-inbox/`, `app-agentic/knowledge/nsbus/`): un proyecto nuevo no
+  nace con la identidad `nsskeleton` en el bus.
+- `/release` (`agentic/commands/release.md`): en un proyecto conectado a nsBus, antes de publicar
+  se revisan los compromisos de la versión y se manda un `notice` con `deploy_eta` a quienes la
+  consumen, con OK humano; después se responde en los hilos que la esperaban.
 - `AbstractStoreConnector::isSuccess()` (cada driver decide qué es éxito) y `withTransport()`
   (transporte HTTP inyectable para tests sin red). 9 tests nuevos del conector de nubixstore.
 

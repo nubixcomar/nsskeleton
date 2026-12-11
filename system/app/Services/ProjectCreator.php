@@ -31,6 +31,11 @@ final class ProjectCreator
         'system/storage/core-base/',    // base del merge del master (el derivado captura la suya)
         'planning/',                    // roadmap/briefs/planes del PROPIO skeleton (/roadmap init
                                         // lo crea vacío; agentic/templates/planning/ sí se copia)
+        // Conexión del PROPIO skeleton a nsBus (slug nsskeleton): cliente, cursor de la bandeja,
+        // /check-inbox y la carta interop. Un sistema que se suma al bus recibe su entrega.
+        'bin/',
+        'app-agentic/skills/check-inbox/',
+        'app-agentic/knowledge/nsbus/',
     ];
 
     /** Nombres de archivo que nunca se copian, estén donde estén. */

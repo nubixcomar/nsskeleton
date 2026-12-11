@@ -43,7 +43,9 @@ if ($zip->open($outFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
 $excludes = ['/.git/', '/vendor/', '/node_modules/', '/landing/downloads/', '/tools/bin/'];
 // planning/ (raíz) es el roadmap/briefs/planes del PROPIO skeleton: un proyecto nuevo arranca vacío
 // (/roadmap init). Solo la raíz: agentic/templates/planning/ (el scaffold) sí se empaqueta.
-$rootExcludes = ['planning/'];
+// La conexión del propio skeleton a nsBus (slug nsskeleton: cliente, cursor, /check-inbox, carta
+// interop) tampoco viaja: un sistema que se suma al bus recibe su entrega. Mismo criterio que ProjectCreator.
+$rootExcludes = ['planning/', 'bin/', 'app-agentic/skills/check-inbox/', 'app-agentic/knowledge/nsbus/'];
 
 $iterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($projectPath, FilesystemIterator::SKIP_DOTS)

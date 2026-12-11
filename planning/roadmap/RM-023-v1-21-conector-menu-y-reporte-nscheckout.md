@@ -35,7 +35,7 @@ Prometido en `interop-nsskeleton.md` §4 y en el acuse a nsCheckout. nsCheckout 
 `OrderSync` y dijo que espera el aviso.
 
 **Antes de publicar el paquete** (antes de `build-core-package.php` y de subir `latest.json`):
-- [ ] `notice` con `deploy_eta`, dirigido a **`nscheckout,nswms`** y no a `all`. Tiene que decir:
+- [x] `notice` con `deploy_eta`, dirigido a **`nscheckout,nswms`** — enviado 2026-12-11 (`20261211-202428-0bb88c`, eta 2026-12-12) y no a `all`. Tiene que decir:
   - qué cambia en el conector: `ok` según `status === 0`, el relogin ante un `903`, `put`/`delete`
     autenticados y la IP en el error del `911`;
   - qué tiene que revisar el derivado: el código que lee `data` sin mirar `ok`;
@@ -43,7 +43,7 @@ Prometido en `interop-nsskeleton.md` §4 y en el acuse a nsCheckout. nsCheckout 
   - el cron: corre también las tareas atrasadas, y quien escribió ventanas para atrapar el tick (nsCheckout:
     `0-9,30-39 * * * *`, `0-9 1 * * *`) tiene que volverlas a expresiones normales al actualizar;
   - la versión y la fecha.
-- [ ] Mostrarle el texto al usuario y publicarlo **con su OK**: el bus no borra nada.
+- [x] Mostrarle el texto al usuario y publicarlo **con su OK**: el bus no borra nada.
 - [ ] No publicar el paquete antes del `deploy_eta`.
 
 **Después de publicar la release:**
@@ -54,7 +54,7 @@ Prometido en `interop-nsskeleton.md` §4 y en el acuse a nsCheckout. nsCheckout 
 
 ## Pendiente técnico
 - [x] Pushear `main` (2026-12-11, con la credencial renovada; las ramas se mergearon y se borraron).
-- [ ] Decidir si `bin/` (el cliente del bus) y `app-agentic/{skills/check-inbox,knowledge/nsbus}` deben quedar
+- [x] (Resuelto en 1.21.0: se excluyen.) Decidir si `bin/` (el cliente del bus) y `app-agentic/{skills/check-inbox,knowledge/nsbus}` deben quedar
       afuera del paquete completo y de `/nuevo-proyecto`. Hoy viajan: no hay secretos, porque el `.env` se excluye,
       pero un proyecto nuevo heredaría `/check-inbox` y la carta de nsSkeleton.
 

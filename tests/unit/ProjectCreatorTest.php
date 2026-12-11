@@ -51,6 +51,8 @@ it('shouldCopy deja afuera git, secretos, landing, binarios, logs y runtime', fu
         'system/storage/core-base/system/app/Core/App.php', 'system/public/assets/branding/logo.png',
         'nsproject.json', 'secrets/key.pem', 'x.log.tmp',
         'planning/roadmap/INDEX.md', 'planning/README.md',
+        'bin/bus.php', 'bin/.nsbus-cursor', 'app-agentic/skills/check-inbox/SKILL.md',
+        'app-agentic/knowledge/nsbus/interop-nsskeleton.md',
     ] as $rel) {
         assertFalse(PC::shouldCopy($rel), "no debía copiar {$rel}");
     }
@@ -62,7 +64,8 @@ it('shouldCopy conserva el core, la app, la capa agéntica y los .gitkeep', func
         'system/app/Core/App.php', 'agentic/rules/rules.md', 'app-agentic/rules/app-rules.md',
         'app/README.md', 'tests/run.php', 'tools/build-css.sh', 'logs/README.md',
         'system/storage/backups/.gitkeep', 'system/storage/sessions/.gitkeep',
-        'agentic/templates/planning/roadmap/INDEX.md',
+        'agentic/templates/planning/roadmap/INDEX.md', 'app-agentic/skills/README.md',
+        'app-agentic/knowledge/README.md',
     ] as $rel) {
         assertTrue(PC::shouldCopy($rel), "debía copiar {$rel}");
     }
