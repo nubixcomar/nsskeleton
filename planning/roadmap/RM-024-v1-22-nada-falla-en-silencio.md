@@ -6,7 +6,7 @@ priority: P1
 start_tentative: 2026-12-17
 due_tentative: 2026-12-30
 version: 1.22.0
-briefs: []
+briefs: [BR-002]
 plans: []
 owner: nubixcomar
 created: 2026-12-16
@@ -35,13 +35,13 @@ Un derivado en producción se entera por mail o por un monitor externo de que el
 ## Hitos
 | Hito | Fecha tentativa | Estado |
 |------|-----------------|--------|
-| Brief | 2026-12-17 | 📋 |
+| Brief | 2026-12-16 | ✅ |
 | Release 1.22.0 | 2026-12-30 | 📋 |
 
 ## Briefs y planes vinculados
 | Código | Nombre | Estado |
 |--------|--------|--------|
-| — | — | — |
+| [BR-002](../briefs/BR-002-v1-22-nada-falla-en-silencio.md) | v1.22 — nada falla en silencio | ✅ Listo |
 
 ## Historial de re-planificación
 | Fecha | Cambio (de → a) | Motivo |
@@ -49,5 +49,5 @@ Un derivado en producción se entera por mail o por un monitor externo de que el
 | 2026-12-16 | — → RM-024 | Backlog propuesto por la auditoría 2 de nsCheckout |
 
 ## Notas
-- Brief `BR-` antes del plan (tamaño M). nsCheckout ofrece probar la versión en su producción antes de publicarla.
+- Brief BR-002 listo (2026-12-16) y enviado a nsCheckout como pregunta `20261216-231217-1d7db8`: el plan arranca con su respuesta. nsCheckout ofrece probar la versión en su producción antes de publicarla.
 - Cambios observables (default de `APP_DEBUG`, tarea por defecto, `/health` que degrada): notice previo con `deploy_eta` a los derivados.

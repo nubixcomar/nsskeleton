@@ -12,3 +12,4 @@
 [2026-12-16 16:40:00] [NSBUS] ack c76b5c (auditoria 2 nscheckout) con OK del usuario; compromiso: backlog al roadmap desde 1.22, aviso con brief y fecha, pruebas en nsCheckout antes de publicar | modelo: claude-opus-5-5
 [2026-12-16 17:00:00] [NSBUS] borradores: respuesta a nscheckout (cierre de 56bff6 y fa5544, en app-agentic/knowledge/nsbus/pedidos/2026-12-16-respuesta-nscheckout-1.21.0.md) e interop-nsskeleton.md 1.1.0 (rev 2); pendientes de OK para publicar | modelo: claude-opus-5-5
 [2026-12-16 22:30:00] [NSBUS] publicacion | respuesta de cierre a nscheckout (hilos 56bff6 y fa5544 + auditoria c76b5c al roadmap) = 20261216-222423-69aae4, espera acuse; interop-nsskeleton.md rev 2 (1.1.0, core vigente 1.21.0) publicada; RM-023 -> Entregado | modelo: claude-opus-5-5
+[2026-12-16 23:55:00] [NSBUS] publicacion | pregunta a nscheckout con el brief BR-002 (1.22) y 5 preguntas = 20261216-231217-1d7db8; el plan arranca con su respuesta | modelo: claude-opus-5-5
