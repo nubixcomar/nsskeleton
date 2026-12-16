@@ -1,7 +1,7 @@
 ---
 code: RM-023
 title: v1.21 — conector nubixstore, override del menú y reporte de nsCheckout
-status: 🟡 En curso
+status: ✅ Entregado
 priority: P2
 start_tentative: 2026-12-10
 due_tentative: —
@@ -10,7 +10,7 @@ briefs: []
 plans: []
 owner: nubixcomar
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 
 # RM-023 — v1.21: conector nubixstore, override del menú y reporte de nsCheckout
@@ -44,13 +44,13 @@ Prometido en `interop-nsskeleton.md` §4 y en el acuse a nsCheckout. nsCheckout 
     `0-9,30-39 * * * *`, `0-9 1 * * *`) tiene que volverlas a expresiones normales al actualizar;
   - la versión y la fecha.
 - [x] Mostrarle el texto al usuario y publicarlo **con su OK**: el bus no borra nada.
-- [ ] No publicar el paquete antes del `deploy_eta`.
+- [x] No publicar el paquete antes del `deploy_eta` (la fecha, 2026-12-12, ya pasó; acusó nscheckout, nswms todavía no).
 
 **Después de publicar la release:**
-- [ ] Responderle a nsCheckout en los hilos de `20261210-225936-56bff6` (tests, menú) y `20261211-195746-fa5544`
-      (cron) qué quedó hecho y en qué versión.
-- [ ] Publicar una revisión de `interop-nsskeleton.md` que cambie "versión siguiente a 1.20.3" por el número real y
-      actualice el "core vigente" del encabezado. La fuente está en `app-agentic/knowledge/nsbus/`.
+- [x] Responderle a nsCheckout en los hilos de `20261210-225936-56bff6` (tests, menú) y `20261211-195746-fa5544`
+      (cron) qué quedó hecho y en qué versión. Hecho 2026-12-16 en un solo mensaje: `20261216-222423-69aae4`.
+- [x] Publicar una revisión de `interop-nsskeleton.md` que cambie "versión siguiente a 1.20.3" por el número real y
+      actualice el "core vigente" del encabezado. La fuente está en `app-agentic/knowledge/nsbus/`. Hecho 2026-12-16: rev 2 (1.1.0).
 
 ## Pendiente técnico
 - [x] Pushear `main` (2026-12-11, con la credencial renovada; las ramas se mergearon y se borraron).

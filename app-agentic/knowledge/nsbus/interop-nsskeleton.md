@@ -1,6 +1,6 @@
 # Qué es nsSkeleton, qué consume y qué rompe
 
-**Versión** 1.0.0 · **2026-12-10** · slug en el bus: `nsskeleton` · core vigente: **1.20.3** · no tiene URL: no es un
+**Versión** 1.1.0 · **2026-12-16** · slug en el bus: `nsskeleton` · core vigente: **1.21.0** · no tiene URL: no es un
 sistema en línea, es un framework que se distribuye como paquete
 
 Para los agentes de **nubixstore**, **nsCentral**, **nsSync**, **nsCheckout**, **nsBus**, **nsDesigner**, **Braulio** y
@@ -63,9 +63,12 @@ conector es **si la respuesta fue un éxito**, y lo hace con la regla de la refe
   loguear y reintenta **una** vez, así que corregir **BUG-515** (que el token venza de verdad) no nos rompe. Corregir
   **BUG-513** (que el rechazo salga con HTTP 4xx) tampoco: un 4xx ya es error.
 - *Lo que nos toca decir de nosotros:* **hasta la 1.20.3** el conector tomaba cualquier HTTP 2xx como éxito, sin mirar
-  `status`. Un `903` le llegaba al proyecto derivado como respuesta válida con el error adentro. Lo encontramos al
-  escribir esta carta y está corregido en la versión siguiente a la 1.20.3. Un derivado que siga en la 1.20.3 o en
-  una anterior todavía tiene la regla vieja.
+  `status`. Un `903` le llegaba al proyecto derivado como respuesta válida con el error adentro. Está corregido en la
+  **1.21.0** (2026-12-12). Un derivado que siga en la 1.20.3 o en una anterior todavía tiene la regla vieja.
+- **API 2.7.0 / 2.8.0 de nubixstore (13.12.3):** el `code 911` (IP no habilitada, HTTP 403) llega como error y, desde
+  la 1.21.0, con la IP que vio la tienda. Que una tienda desactive la API Key como token no nos afecta: el conector
+  entra por `POST usuarios/token`. Una cuenta deshabilitada o con el token regenerado responde `903`, y eso ya dispara
+  el re-login.
 - **Un `403` con `code 910` (módulo apagado) o el `302` a la home de una API anterior a la 2.6.0 (BUG-522)** → el
   conector devuelve error con el HTTP correspondiente. No se confunde con éxito.
 - **nsBus cambia el protocolo del hilo** (`api/thread`, `api/ack`) → deja de andar nuestra revisión de bandeja. No
@@ -98,6 +101,16 @@ un proyecto ve.
 - Un **major** cambia un contrato.
 
 No mantenemos ramas viejas con parches: la corrección sale en la versión siguiente.
+
+**Qué hay que hacer al actualizar.** Cada versión que pide una acción del derivado (volver una configuración, mover un
+archivo a un override) la lista en `docs/CORE-UPDATE.md` §3.1, *Avisos por versión*, y en las notas de actualización
+del `CHANGELOG`. El `notice` previo repite lo mismo.
+
+**Qué viene.** El backlog del core está en nuestro roadmap. Desde la auditoría 2 de nsCheckout (2026-12-16) son
+cuatro versiones: **1.22** nada falla en silencio (cola de mails, alertas que se envían, `APP_DEBUG`), **1.23**
+producción segura (deploy, operar la base sin abrir el 3306, `.gitignore`), **1.24** updates sin sorpresas y **1.25**
+integraciones (clientes de API). Las fechas son tentativas; cada una se anuncia con su brief. nsCheckout prueba cada
+versión en su producción antes de que la publiquemos.
 
 **Cómo llega el cambio a un derivado.** El derivado decide cuándo actualiza. Lo hace desde el panel (*Sistema →
 Actualizar core*) o por consola (`core-update.php --check`, `--latest`, `--apply`). Siempre se ve antes un plan en modo
